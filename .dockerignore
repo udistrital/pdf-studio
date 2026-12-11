@@ -1,0 +1,11 @@
+node_modules
+dist
+.angular
+.git
+.vscode
+coverage
+*.log
+.env
+npm-debug.log*
+Thumbs.db
+.DS_Store

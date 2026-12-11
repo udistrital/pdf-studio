@@ -1,0 +1,194 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+  (click)="closed.emit()"
+>
+  <div
+    class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+      <div class="flex items-center gap-2.5">
+        @if (exportCompleted()) {
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+            <lucide-icon [img]="icons.Check" [size]="17"></lucide-icon>
+          </div>
+          <h2 class="text-base font-semibold text-slate-900 dark:text-white">Exportación completada</h2>
+        } @else {
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+            <lucide-icon [img]="icons.Download" [size]="17"></lucide-icon>
+          </div>
+          <h2 class="text-base font-semibold text-slate-900 dark:text-white">Exportar PDF</h2>
+        }
+      </div>
+      <button
+        type="button"
+        (click)="closed.emit()"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+      >
+        <lucide-icon [img]="icons.X" [size]="18"></lucide-icon>
+      </button>
+    </div>
+
+    @if (exportCompleted()) {
+      <div class="space-y-4 p-6 text-center">
+        <div
+          class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400"
+        >
+          <lucide-icon [img]="icons.Check" [size]="28"></lucide-icon>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+            ¡PDF exportado con éxito!
+          </h3>
+          <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+            Se descargó
+            <span class="font-semibold text-slate-900 dark:text-white">{{ exportedFileName() }}</span>
+            ({{ exportedPageCount() }} {{ exportedPageCount() === 1 ? 'página' : 'páginas' }}).
+          </p>
+        </div>
+
+        <div class="pt-1">
+          <button
+            type="button"
+            (click)="exportAgain()"
+            class="text-xs font-medium text-indigo-600 transition hover:text-indigo-500 hover:underline dark:text-indigo-400"
+          >
+            Exportar con otras opciones
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-end dark:border-slate-800 dark:bg-slate-900/70">
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Seguir editando
+        </button>
+        <button
+          type="button"
+          (click)="startOver()"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
+        >
+          <lucide-icon [img]="icons.RotateCcw" [size]="16"></lucide-icon>
+          <span>Iniciar de nuevo</span>
+        </button>
+      </div>
+    } @else {
+      <div class="space-y-4 p-5">
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Nombre del archivo
+          </label>
+          <input
+            type="text"
+            [ngModel]="fileName()"
+            (ngModelChange)="fileName.set($event)"
+            placeholder="documento-combinado.pdf"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Se añadirá la extensión <code class="font-mono">.pdf</code> automáticamente si no la incluyes.
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <span class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Páginas a exportar
+          </span>
+
+          <label
+            class="flex cursor-pointer items-center justify-between rounded-xl border p-3 transition"
+            [class.border-indigo-500]="!onlySelected()"
+            [class.bg-indigo-50/50]="!onlySelected()"
+            [class.dark:bg-indigo-950/30]="!onlySelected()"
+            [class.border-slate-200]="onlySelected()"
+            [class.dark:border-slate-700]="onlySelected()"
+          >
+            <div class="flex items-center gap-2.5">
+              <input
+                type="radio"
+                name="exportScope"
+                [checked]="!onlySelected()"
+                (change)="onlySelected.set(false)"
+                class="h-4 w-4 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-100">
+                Todo el documento
+              </span>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {{ store.totalPages() }} {{ store.totalPages() === 1 ? 'página' : 'páginas' }}
+            </span>
+          </label>
+
+          <label
+            class="flex items-center justify-between rounded-xl border p-3 transition"
+            [class.cursor-pointer]="store.selectedCount() > 0"
+            [class.cursor-not-allowed]="store.selectedCount() === 0"
+            [class.opacity-50]="store.selectedCount() === 0"
+            [class.border-indigo-500]="onlySelected()"
+            [class.bg-indigo-50/50]="onlySelected()"
+            [class.dark:bg-indigo-950/30]="onlySelected()"
+            [class.border-slate-200]="!onlySelected()"
+            [class.dark:border-slate-700]="!onlySelected()"
+          >
+            <div class="flex items-center gap-2.5">
+              <input
+                type="radio"
+                name="exportScope"
+                [disabled]="store.selectedCount() === 0"
+                [checked]="onlySelected()"
+                (change)="onlySelected.set(true)"
+                class="h-4 w-4 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-100">
+                Solo páginas seleccionadas
+              </span>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {{ store.selectedCount() }} {{ store.selectedCount() === 1 ? 'página' : 'páginas' }}
+            </span>
+          </label>
+        </div>
+
+        <!-- Summary -->
+        <div class="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-800 dark:bg-slate-800/60">
+          <div>
+            <div class="text-base font-bold text-slate-900 dark:text-white">{{ sourceCount() }}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">PDFs origen</div>
+          </div>
+          <div>
+            <div class="text-base font-bold text-slate-900 dark:text-white">{{ targetPages().length }}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Páginas</div>
+          </div>
+          <div>
+            <div class="text-base font-bold text-slate-900 dark:text-white">{{ annotationCount() }}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Elementos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="confirmExport()"
+          [disabled]="store.isExporting() || targetPages().length === 0"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <lucide-icon [img]="icons.Download" [size]="16"></lucide-icon>
+          <span>{{ store.isExporting() ? 'Generando PDF...' : 'Descargar PDF' }}</span>
+        </button>
+      </div>
+    }
+  </div>
+</div>

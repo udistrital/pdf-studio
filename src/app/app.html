@@ -1,0 +1,152 @@
+<div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+  <app-top-toolbar
+    (requestAddPdfs)="openFilePicker()"
+    (requestExport)="showExportModal.set(true)"
+  ></app-top-toolbar>
+
+  <input
+    #pdfFileInput
+    type="file"
+    accept=".pdf,application/pdf"
+    multiple
+    (change)="onFilesSelected($event)"
+    class="hidden"
+  />
+
+  <main>
+    @if (store.totalPages() === 0) {
+      <!-- Empty Welcome Dropzone -->
+      <section class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl flex-col items-center justify-center px-4 py-12">
+        <div
+          (click)="openFilePicker()"
+          class="group flex w-full cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm transition hover:border-indigo-400 hover:bg-indigo-50/30 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/20"
+        >
+          <div
+            class="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 transition group-hover:scale-105 dark:bg-indigo-950 dark:text-indigo-400"
+          >
+            <lucide-icon [img]="icons.Upload" [size]="30"></lucide-icon>
+          </div>
+
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+            Edita y combina tus PDFs sin subirlos a internet
+          </h1>
+          <p class="mt-2.5 max-w-xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
+            Arrastra uno o varios archivos PDF aquí, o haz clic para seleccionarlos desde tu dispositivo.
+          </p>
+
+          <button
+            type="button"
+            (click)="openFilePicker(); $event.stopPropagation()"
+            class="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-500"
+          >
+            <lucide-icon [img]="icons.FileText" [size]="18"></lucide-icon>
+            <span>Seleccionar archivos PDF</span>
+          </button>
+        </div>
+
+        <!-- Feature highlights -->
+        <div class="mt-8 grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+              <lucide-icon [img]="icons.ShieldCheck" [size]="18"></lucide-icon>
+            </div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Privacidad absoluta</h2>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Todo ocurre 100% en tu navegador. Tus documentos nunca salen de tu equipo.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+              <lucide-icon [img]="icons.Layers" [size]="18"></lucide-icon>
+            </div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Combina y organiza</h2>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Une múltiples PDFs, reordena páginas arrastrando, rota, duplica o elimina páginas.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div class="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-400">
+              <lucide-icon [img]="icons.PenTool" [size]="18"></lucide-icon>
+            </div>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Texto, firmas e imágenes</h2>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Abre cualquier página para escribir texto, dibujar tu firma o insertar imágenes PNG/JPG.
+            </p>
+          </div>
+        </div>
+      </section>
+    } @else if (store.editingPageId()) {
+      <app-page-editor></app-page-editor>
+    } @else {
+      <app-page-grid (requestAddPdfs)="openFilePicker()"></app-page-grid>
+    }
+  </main>
+
+  <!-- Global Drag & Drop Overlay -->
+  @if (isDraggingFiles()) {
+    <div
+      class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-indigo-600/15 backdrop-blur-xs"
+    >
+      <div class="rounded-2xl border-2 border-dashed border-indigo-500 bg-white px-10 py-8 text-center shadow-2xl dark:bg-slate-900">
+        <lucide-icon [img]="icons.Upload" [size]="36" class="mx-auto mb-3 text-indigo-600 dark:text-indigo-400"></lucide-icon>
+        <p class="text-lg font-bold text-slate-900 dark:text-white">Suelta tus archivos PDF aquí</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Se añadirán al espacio de trabajo actual
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Loading Overlay -->
+  @if (store.isLoading()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xs">
+      <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div class="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent"></div>
+        <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Cargando páginas PDF...</span>
+      </div>
+    </div>
+  }
+
+  <!-- Export Modal -->
+  @if (showExportModal()) {
+    <app-export-modal (closed)="showExportModal.set(false)"></app-export-modal>
+  }
+
+  <!-- Toast Notification -->
+  @if (store.toast(); as toast) {
+    <div class="fixed right-4 bottom-4 z-50 max-w-sm">
+      <div
+        class="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg"
+        [class.border-emerald-200]="toast.type === 'success'"
+        [class.bg-emerald-50]="toast.type === 'success'"
+        [class.text-emerald-800]="toast.type === 'success'"
+        [class.dark:border-emerald-800]="toast.type === 'success'"
+        [class.dark:bg-emerald-950]="toast.type === 'success'"
+        [class.dark:text-emerald-200]="toast.type === 'success'"
+        [class.border-rose-200]="toast.type === 'error'"
+        [class.bg-rose-50]="toast.type === 'error'"
+        [class.text-rose-800]="toast.type === 'error'"
+        [class.dark:border-rose-800]="toast.type === 'error'"
+        [class.dark:bg-rose-950]="toast.type === 'error'"
+        [class.dark:text-rose-200]="toast.type === 'error'"
+        [class.border-slate-200]="toast.type === 'info'"
+        [class.bg-white]="toast.type === 'info'"
+        [class.text-slate-800]="toast.type === 'info'"
+        [class.dark:border-slate-700]="toast.type === 'info'"
+        [class.dark:bg-slate-800]="toast.type === 'info'"
+        [class.dark:text-slate-100]="toast.type === 'info'"
+      >
+        <span>{{ toast.message }}</span>
+        <button
+          type="button"
+          (click)="store.dismissToast()"
+          class="rounded p-0.5 opacity-70 transition hover:opacity-100"
+        >
+          <lucide-icon [img]="icons.X" [size]="15"></lucide-icon>
+        </button>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,345 @@
+@if (store.editingPage(); as page) {
+  <div class="flex h-[calc(100vh-4rem)] flex-col bg-slate-100 dark:bg-slate-950">
+    <!-- Navigation & Zoom Bar -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="store.closeEditor()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <lucide-icon [img]="icons.ArrowLeft" [size]="16"></lucide-icon>
+          <span>Volver a la cuadrícula</span>
+        </button>
+
+        <div class="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex dark:text-slate-400">
+          <span class="max-w-48 truncate font-medium text-slate-700 dark:text-slate-200">
+            {{ page.sourceFileName }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Page stepper -->
+      <div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+        <button
+          type="button"
+          (click)="store.navigateEditor(-1)"
+          [disabled]="store.editingPageIndex() <= 0"
+          title="Página anterior"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <lucide-icon [img]="icons.ChevronLeft" [size]="16"></lucide-icon>
+        </button>
+        <span class="px-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+          Pág. {{ store.editingPageIndex() + 1 }} de {{ store.totalPages() }}
+        </span>
+        <button
+          type="button"
+          (click)="store.navigateEditor(1)"
+          [disabled]="store.editingPageIndex() >= store.totalPages() - 1"
+          title="Página siguiente"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <lucide-icon [img]="icons.ChevronRight" [size]="16"></lucide-icon>
+        </button>
+      </div>
+
+      <!-- Zoom & Rotate -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+          <button
+            type="button"
+            (click)="adjustZoom(-0.15)"
+            title="Alejar"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 transition hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <lucide-icon [img]="icons.ZoomOut" [size]="15"></lucide-icon>
+          </button>
+          <span class="min-w-12 text-center text-xs font-semibold text-slate-700 dark:text-slate-200">
+            {{ zoomPercent() }}%
+          </span>
+          <button
+            type="button"
+            (click)="adjustZoom(0.15)"
+            title="Acercar"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 transition hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <lucide-icon [img]="icons.ZoomIn" [size]="15"></lucide-icon>
+          </button>
+          <button
+            type="button"
+            (click)="fitToViewport()"
+            title="Ajustar a la pantalla"
+            class="ml-0.5 inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-slate-700 transition hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <lucide-icon [img]="icons.Maximize2" [size]="13"></lucide-icon>
+            <span class="hidden md:inline">Ajustar</span>
+          </button>
+        </div>
+
+        <div class="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+          <button
+            type="button"
+            (click)="rotateCurrentPage(-90)"
+            title="Rotar página -90°"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 transition hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <lucide-icon [img]="icons.RotateCcw" [size]="15"></lucide-icon>
+          </button>
+          <button
+            type="button"
+            (click)="rotateCurrentPage(90)"
+            title="Rotar página +90°"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-700 transition hover:bg-white dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <lucide-icon [img]="icons.RotateCw" [size]="15"></lucide-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editing Tools & Contextual Properties Bar -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-2 sm:px-6 dark:border-slate-800 dark:bg-slate-900/60"
+    >
+      <!-- Main Insert Tools -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          (click)="addTextAnnotation()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-2xs ring-1 ring-slate-200 transition hover:bg-indigo-50 hover:text-indigo-700 hover:ring-indigo-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300"
+        >
+          <lucide-icon [img]="icons.Type" [size]="15"></lucide-icon>
+          <span>Añadir texto</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="showSignatureModal.set(true)"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-2xs ring-1 ring-slate-200 transition hover:bg-indigo-50 hover:text-indigo-700 hover:ring-indigo-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300"
+        >
+          <lucide-icon [img]="icons.PenTool" [size]="15"></lucide-icon>
+          <span>Firmar</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="triggerImageUpload()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-2xs ring-1 ring-slate-200 transition hover:bg-indigo-50 hover:text-indigo-700 hover:ring-indigo-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300"
+        >
+          <lucide-icon [img]="icons.ImageIcon" [size]="15"></lucide-icon>
+          <span>Añadir imagen</span>
+        </button>
+        <input
+          #imageInput
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          (change)="onImageFileSelected($event)"
+          class="hidden"
+        />
+      </div>
+
+      <!-- Contextual Inspector -->
+      @if (selectedTextAnnotation(); as txt) {
+        <div class="flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 shadow-2xs dark:border-indigo-900 dark:bg-slate-800">
+          <select
+            [ngModel]="txt.fontFamily"
+            (ngModelChange)="updateSelectedText({ fontFamily: $event })"
+            class="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            @for (font of fontOptions; track font.value) {
+              <option [value]="font.value">{{ font.label }}</option>
+            }
+          </select>
+
+          <div class="flex items-center gap-1">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Tam:</span>
+            <input
+              type="number"
+              min="8"
+              max="72"
+              [ngModel]="txt.fontSize"
+              (ngModelChange)="updateSelectedText({ fontSize: $any($event) || 14 })"
+              class="w-14 rounded border border-slate-200 bg-slate-50 px-1.5 py-1 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            />
+          </div>
+
+          <button
+            type="button"
+            (click)="updateSelectedText({ bold: !txt.bold })"
+            title="Negrita"
+            class="inline-flex h-7 w-7 items-center justify-center rounded border transition"
+            [class.border-indigo-500]="txt.bold"
+            [class.bg-indigo-50]="txt.bold"
+            [class.text-indigo-700]="txt.bold"
+            [class.dark:bg-indigo-950]="txt.bold"
+            [class.dark:text-indigo-300]="txt.bold"
+            [class.border-slate-200]="!txt.bold"
+            [class.text-slate-600]="!txt.bold"
+            [class.dark:border-slate-700]="!txt.bold"
+            [class.dark:text-slate-300]="!txt.bold"
+          >
+            <lucide-icon [img]="icons.Bold" [size]="14"></lucide-icon>
+          </button>
+
+          <div class="flex items-center gap-1 border-l border-slate-200 pl-2 dark:border-slate-700">
+            @for (c of textColorPresets; track c) {
+              <button
+                type="button"
+                (click)="updateSelectedText({ color: c })"
+                class="h-5 w-5 rounded-full border transition"
+                [style.backgroundColor]="c"
+                [class.ring-2]="txt.color.toLowerCase() === c"
+                [class.ring-indigo-500]="txt.color.toLowerCase() === c"
+                [class.border-white]="txt.color.toLowerCase() === c"
+                [class.border-slate-300]="txt.color.toLowerCase() !== c"
+              ></button>
+            }
+            <input
+              type="color"
+              [ngModel]="txt.color"
+              (ngModelChange)="updateSelectedText({ color: $event })"
+              title="Color personalizado"
+              class="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+            />
+          </div>
+
+          <button
+            type="button"
+            (click)="deleteSelectedAnnotation()"
+            title="Eliminar elemento (Supr)"
+            class="ml-1 inline-flex h-7 items-center gap-1 rounded bg-rose-50 px-2 text-xs font-medium text-rose-600 transition hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-900/60"
+          >
+            <lucide-icon [img]="icons.Trash2" [size]="13"></lucide-icon>
+            <span class="hidden sm:inline">Eliminar</span>
+          </button>
+        </div>
+      } @else if (selectedImageAnnotation(); as imgAnn) {
+        <div class="flex items-center gap-3 rounded-lg border border-indigo-200 bg-white px-3 py-1 shadow-2xs dark:border-indigo-900 dark:bg-slate-800">
+          <span class="text-xs font-medium text-slate-600 dark:text-slate-300">
+            {{ imgAnn.type === 'signature' ? 'Firma seleccionada' : 'Imagen seleccionada' }}
+            <span class="hidden text-slate-400 sm:inline">• Arrastra las esquinas para redimensionar</span>
+          </span>
+          <button
+            type="button"
+            (click)="deleteSelectedAnnotation()"
+            title="Eliminar elemento (Supr)"
+            class="inline-flex h-7 items-center gap-1 rounded bg-rose-50 px-2 text-xs font-medium text-rose-600 transition hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-400 dark:hover:bg-rose-900/60"
+          >
+            <lucide-icon [img]="icons.Trash2" [size]="13"></lucide-icon>
+            <span>Eliminar</span>
+          </button>
+        </div>
+      } @else {
+        <span class="hidden text-xs text-slate-500 lg:inline dark:text-slate-400">
+          Tip: Haz doble clic en un texto para editarlo • Pulsa Supr para eliminar el elemento seleccionado
+        </span>
+      }
+    </div>
+
+    <!-- Scrollable Canvas Stage -->
+    <div
+      #viewportContainer
+      (click)="onStageBackgroundClick()"
+      class="relative flex-1 overflow-auto p-6 sm:p-10"
+    >
+      <div
+        class="relative mx-auto rounded-sm bg-white shadow-xl ring-1 ring-slate-300/80 dark:ring-slate-700"
+        [style.width.px]="stageWidth()"
+        [style.height.px]="stageHeight()"
+        (click)="$event.stopPropagation(); onStageBackgroundClick()"
+      >
+        <!-- Rendered PDF Page -->
+        <canvas #pdfCanvas class="block select-none"></canvas>
+
+        <!-- Interactive Overlay Layer -->
+        <div class="absolute inset-0 overflow-hidden">
+          @for (ann of page.annotations; track ann.id) {
+            @let isSelected = selectedAnnotationId() === ann.id;
+            @let isEditingThisText = editingTextId() === ann.id;
+            <div
+              (pointerdown)="onAnnotationPointerDown($event, ann)"
+              (click)="$event.stopPropagation()"
+              class="absolute select-none"
+              [class.cursor-move]="!isEditingThisText"
+              [class.ring-2]="isSelected"
+              [class.ring-indigo-500]="isSelected"
+              [class.bg-indigo-500/5]="isSelected && ann.type === 'text'"
+              [class.hover:ring-1]="!isSelected"
+              [class.hover:ring-indigo-400/70]="!isSelected"
+              [style.left.%]="ann.x * 100"
+              [style.top.%]="ann.y * 100"
+              [style.width.%]="ann.width * 100"
+              [style.height.%]="ann.height * 100"
+            >
+              @if (ann.type === 'text') {
+                @if (isEditingThisText) {
+                  <textarea
+                    [attr.data-ann-id]="ann.id"
+                    [ngModel]="ann.text"
+                    (ngModelChange)="onTextContentChange(ann.id, $event)"
+                    (focus)="onTextareaFocus()"
+                    (blur)="finishInlineTextEdit()"
+                    (pointerdown)="$event.stopPropagation()"
+                    class="h-full w-full resize-none border-0 bg-white/80 p-0.5 leading-[1.25] outline-none"
+                    [style.fontFamily]="getCssFontFamily(ann.fontFamily)"
+                    [style.fontSize.px]="getScaledFontSizePx(ann.fontSize)"
+                    [style.fontWeight]="ann.bold ? '700' : '400'"
+                    [style.color]="ann.color"
+                  ></textarea>
+                } @else {
+                  <div
+                    (dblclick)="startInlineTextEdit(ann, $event)"
+                    class="h-full w-full overflow-hidden p-0.5 leading-[1.25] whitespace-pre-wrap break-words"
+                    [style.fontFamily]="getCssFontFamily(ann.fontFamily)"
+                    [style.fontSize.px]="getScaledFontSizePx(ann.fontSize)"
+                    [style.fontWeight]="ann.bold ? '700' : '400'"
+                    [style.color]="ann.color"
+                  >
+                    {{ ann.text || 'Doble clic para escribir...' }}
+                  </div>
+                }
+              } @else {
+                <img
+                  [src]="ann.dataUrl"
+                  [alt]="ann.label || 'Elemento'"
+                  draggable="false"
+                  class="pointer-events-none h-full w-full object-fill select-none"
+                />
+              }
+
+              <!-- 4 Corner Resize Handles -->
+              @if (isSelected && !isEditingThisText) {
+                <div
+                  (pointerdown)="onResizePointerDown($event, ann, 'nw')"
+                  class="absolute -top-1.5 -left-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-indigo-600 bg-white shadow-xs"
+                ></div>
+                <div
+                  (pointerdown)="onResizePointerDown($event, ann, 'ne')"
+                  class="absolute -top-1.5 -right-1.5 h-3 w-3 cursor-nesw-resize rounded-full border-2 border-indigo-600 bg-white shadow-xs"
+                ></div>
+                <div
+                  (pointerdown)="onResizePointerDown($event, ann, 'sw')"
+                  class="absolute -bottom-1.5 -left-1.5 h-3 w-3 cursor-nesw-resize rounded-full border-2 border-indigo-600 bg-white shadow-xs"
+                ></div>
+                <div
+                  (pointerdown)="onResizePointerDown($event, ann, 'se')"
+                  class="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-indigo-600 bg-white shadow-xs"
+                ></div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (showSignatureModal()) {
+    <app-signature-modal
+      (closed)="showSignatureModal.set(false)"
+      (inserted)="onSignatureInserted($event)"
+    ></app-signature-modal>
+  }
+}
